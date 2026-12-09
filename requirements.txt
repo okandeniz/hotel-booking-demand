@@ -1,0 +1,19 @@
+# Stages 1–5: analysis and modeling
+pandas>=2.0
+numpy
+matplotlib
+seaborn
+scipy
+scikit-learn
+ipykernel
+
+# Stage 6: model deployment (we install these in stage 6)
+# joblib
+# fastapi
+# uvicorn
+# pydantic
+# streamlit
+# requests
+# sqlalchemy
+# pyodbc
+# pytest

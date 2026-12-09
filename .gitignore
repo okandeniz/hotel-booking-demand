@@ -1,0 +1,25 @@
+# Derived data (can be rebuilt from code)
+data/processed/
+
+# Jupyter / Python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Environment / editor
+.venv/
+.env
+.vscode/
+
+# Local Markdown documentation
+*.[mM][dD]
+!/README.md
+
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Raw dataset
+/data/hotel_bookings.csv
