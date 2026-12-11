@@ -6,6 +6,7 @@ seaborn
 scipy
 scikit-learn
 ipykernel
+statsmodels
 
 # Stage 6: model deployment (we install these in stage 6)
 # joblib
