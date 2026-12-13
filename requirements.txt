@@ -1,4 +1,4 @@
-# Stages 1–5: analysis and modeling
+# Analysis and modeling
 pandas>=2.0
 numpy
 matplotlib
@@ -8,7 +8,10 @@ scikit-learn
 ipykernel
 statsmodels
 
-# Stage 6: model deployment (we install these in stage 6)
+# Automated testing
+pytest
+
+# Model deployment (future phases)
 # joblib
 # fastapi
 # uvicorn
@@ -17,4 +20,3 @@ statsmodels
 # requests
 # sqlalchemy
 # pyodbc
-# pytest

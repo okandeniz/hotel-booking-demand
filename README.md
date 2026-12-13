@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Predict whether a booking will be cancelled, using only the information we have at booking time.
 4. **Model deployment:** Take the model out of the notebook and make it usable (API, simple app, batch predictions).
 
-> **Project status (2026-12-11):** Phases 0 and 1 are complete at the technical level. Phase 2 — Data cleaning and new features — is next. The exploratory analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Model training, BI development and deployment are planned, not completed.
+> **Project status (2026-12-13):** Phases 0 and 1 are complete at the technical level. Phase 2 implementation, data export and validation are complete; the next technical phase is SQL Server and Excel analytics. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Model training, BI development and deployment are planned, not completed.
 
-**Technical progress:** 2 of 11 phases (18.18%).
+**Technical implementation progress:** 3 of 11 phases (27.27%); Phase 2 publication/closure is being finalized.
 
 ---
 
@@ -49,8 +49,8 @@ In the planned final workflow, the model will write a cancellation risk score fo
 |---|---|---|---|---|
 | 0 | Project setup | — | conda, VS Code, Git | Complete (technical) |
 | 1 | Data understanding | Data analysis | pandas, NumPy, matplotlib, seaborn, SciPy, statsmodels | Complete (technical) |
-| 2 | Data cleaning and new features | Data analysis | pandas, pytest | Next |
-| 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Planned |
+| 2 | Data cleaning and new features | Data analysis | pandas, pytest | Implementation complete |
+| 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Next |
 | 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Planned |
 | 5 | Power BI dashboard | Business intelligence | Power BI | Planned |
 | 6 | Hypothesis testing | Data science | SciPy | Planned |
@@ -69,16 +69,19 @@ In the planned final workflow, the model will write a cancellation risk score fo
 - Compared cancellation rates across business groups, lead time ranges and hotel types.
 - Documented 17 proposed cleaning decisions for Phase 2.
 
-## Next steps — Phase 2
+## Phase 2 — Completed implementation
 
-1. Check the environment and set up pytest.
-2. Finalize the cleaning decisions using business context and the Phase 1 findings.
-3. Build reusable cleaning and feature engineering functions in `src/`.
-4. Create arrival and booking dates, guest counts, stay duration and clearly defined booked-value or revenue proxies.
-5. Develop automated validation tests in `tests/` and compare the raw and cleaned data.
-6. Export the cleaned dataset to `data/processed/hotel_bookings_clean.csv`.
+- Implemented all 17 cleaning decisions in reusable Python functions. No source records were removed.
+- Preserved missing company, agent and children values; used `Unknown` for missing country. Kept raw ADR and used a separate analytical ADR for invalid negative values.
+- Built 12 engineered features, including dates, guest/stay counts, ordered lead-time groups and booking value proxies.
+- Added a technical `source_row_id` and a separate row-level audit with 17 flags. The ID is not an original booking identifier.
+- Built a preparation pipeline, schema contract, CSV export and typed CSV loading functions.
+- Passed 181 automated tests (including 55 real-data tests), with zero warnings in the final strict run.
+- Exported and validated the local 119,390 × 55 CSV through temporary and persistent round-trip tests.
 
-From Phase 2 onward, automated validation will be implemented in pytest scripts. Notebooks will focus on analysis, tables, charts and interpretation. The cleaning policy and modeling features will be reviewed separately to avoid data leakage.
+### Next steps — Phase 3
+
+Load the prepared dataset into SQL Server using a staging and validation workflow, reconcile the typed table with Python results, answer business questions with T-SQL, build views for Power BI and check selected results in Excel. SQL/BI work has not yet been implemented.
 
 ---
 
@@ -90,13 +93,20 @@ The following tree shows the planned project layout, including local-only files.
 hotel booking demand/
 ├── data/
 │   ├── hotel_bookings.csv          # raw data from Kaggle — we never change it
-│   └── processed/                  # clean data and prediction outputs
+│   └── processed/
+│       └── hotel_bookings_clean.csv # generated locally; not tracked
 ├── notebooks/                      # Python notebooks
 ├── sql/                            # T-SQL scripts
 ├── powerbi/                        # Power BI file
 ├── docs/                           # local data dictionary, KPI dictionary, model card
 ├── models/                         # saved model files
 ├── src/                            # reusable Python code
+│   ├── data_cleaning.py
+│   ├── feature_engineering.py
+│   ├── pipeline.py
+│   ├── schema.py
+│   ├── cleaning_audit.py
+│   └── data_export.py
 ├── app/                            # FastAPI service and Streamlit app
 ├── tests/                          # pytest tests
 ├── reports/
@@ -132,7 +142,13 @@ This project uses its own conda environment, so its package versions do not affe
    ```
 4. In VS Code, open the folder with **File → Open Folder** and install the **Python** and **Jupyter** extensions from Microsoft.
 5. Download the dataset from the Kaggle link below and place `hotel_bookings.csv` in the local `data/` folder. The dataset is not included in this repository.
-6. Open [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb) in VS Code, click **Select Kernel → Python Environments** (top right) and choose `hotel-booking`.
+6. From the project root, generate the processed CSV once and run the automated validation suite:
+   ```powershell
+   python -m src.data_export
+   python -m pytest -q -W error
+   ```
+   The full suite requires both the original and processed CSV files. The export command refuses to overwrite an existing file. If a new export is needed, review and archive the previous file first. Tests do not overwrite the persistent dataset. The original CSV must match the reference SHA-256 below for the fixed-data regression tests.
+7. Open [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb) in VS Code, click **Select Kernel → Python Environments** (top right) and choose `hotel-booking`.
 
 Not using conda? Create a virtual environment with `python -m venv .venv`, activate it, and run `pip install -r requirements.txt`.
 
@@ -154,7 +170,7 @@ Not using conda? Create a virtual environment with `python -m venv .venv`, activ
 | Mean ADR | 101.83 |
 | Proposed cleaning decisions | 17 |
 
-All results below are based on the original dataset, before cleaning. ADR means average daily rate. Its currency is not confirmed in this analysis.
+Phase 1 results in the following subsections are based on the original dataset, before cleaning. ADR means average daily rate. Its currency is not confirmed in this analysis.
 
 ### Cancellation patterns
 
@@ -196,7 +212,7 @@ Cancellation rates increase across lead time groups in both hotel types. These a
 | Negative ADR / maximum ADR of 5,400 | 1 each | Investigate separately |
 | ISO week number mismatch | 64,054 | Derive a standardized week number |
 
-Counts may overlap. These are selected findings from the 17-item decision register, not applied cleaning operations.
+Counts may overlap. These are historical Phase 1 proposals. The final Phase 2 policies below supersede them.
 
 There is no unique booking ID. Simulated exact duplicate removal reduces the dataset to 87,396 records and changes the cancellation rate from 37.04% to 27.49%. Identical rows may represent different bookings, so automatic deletion could change important business metrics and group distributions.
 
@@ -206,13 +222,51 @@ There is no unique booking ID. Simulated exact duplicate removal reduces the dat
 - The final eight checks passed, including exact DataFrame equality with a fresh CSV read, schema validation and count reconciliation.
 - SHA-256 hashes matched before and after the final rerun procedure, confirming that the raw CSV was unchanged during that interval.
 - Phase 1 was committed and pushed as `dd3b835`; local and remote branches matched at closure.
-- These checks are not pytest test results. The formal pytest suite is planned for Phase 2. A separate clean-kernel Run All confirmation was not recorded, and the remaining optional visual reviews were skipped.
+- These checks are not pytest test results. The formal pytest suite was implemented separately in Phase 2. A separate clean-kernel Run All confirmation was not recorded, and the remaining optional visual reviews were skipped.
+
+### Phase 2 — Prepared dataset and validation
+
+| Metric | Result |
+|---|---:|
+| Raw / prepared records | 119,390 / 119,390 |
+| Prepared columns | 55 (32 original + 23 new) |
+| Removed records | 0 |
+| Missing cells in prepared data | 128,944 |
+| Canceled bookings | 44,224 (37.04%) |
+| Booked value calculation coverage | 119,389 / 119,390 |
+| Booked value proxy | 42,723,561.33 |
+| Canceled value proxy | 16,727,237.12 |
+| Stayed value proxy | 25,996,324.21 |
+| Canceled value share | 39.15% |
+| Processed CSV size | 28,532,830 bytes (27.21 MiB) |
+
+The booked value proxy is analytical ADR × booked nights. The cancellation share is calculated from known values and is not the same as the booking cancellation rate. Currency is not confirmed. These are not actual revenue or financial losses. One negative ADR is kept in the original column and excluded from analytical value calculations; zero values are retained. Duplicate patterns, unusual records and original calendar values are preserved. Standard ISO calendar fields are added separately.
+
+The separate audit has 119,390 rows and 17 flags plus the technical ID. It contains 244,672 flag occurrences; flags overlap and do not imply incorrect bookings.
+
+| Automated test group | Passing |
+|---|---:|
+| Environment | 1 |
+| Cleaning | 33 |
+| Feature engineering | 85 |
+| Pipeline integration | 7 |
+| Real-data schema, regression, row audit and integrity | 35 |
+| CSV export | 8 |
+| Round-trip validation | 12 |
+| **Total** | **181** |
+
+Final recorded run: `python -m pytest -q -W error` — 181 passed in 6.34 seconds. File fingerprints matched the following local reference files:
+
+- Raw CSV SHA-256: `7C2AE42A7353905EA136E5C2287F17C92C5435826598BFBB8491C6F0C7B1FC06`
+- Processed CSV SHA-256: `61AA7AD4B10919491EEBCAD696896092911B7A8D9B84BD1063417E541C00509A`
+
+CSV round-trip checks compare non-floating-point values exactly after schema normalization, floating-point values with absolute tolerance 1e-8, and missing-value positions exactly. Fingerprints refer to the recorded files and environment, not guaranteed byte-identical output across all platforms. The original data and generated CSV are not distributed here. Notebook Run All/save was reported; explicit clean-kernel restart evidence is not recorded.
 
 ### Modeling considerations
 
 The majority-class accuracy baseline is 62.96%, with a class imbalance ratio of approximately 1.70:1. No model has been trained yet.
 
-The planned prediction time is booking creation. `reservation_status` directly reveals the target, and `reservation_status_date` contains outcome-related information. Both will be excluded from model inputs. Other fields, including deposit type, room assignment, booking changes and parking requests, require a feature-availability review. Future model evaluation will use leakage-aware validation and metrics beyond accuracy.
+The planned prediction time is booking creation. `reservation_status` directly reveals the target, and `reservation_status_date` contains outcome-related information. Both will be excluded from model inputs. Outcome-dependent value proxies and the checkout discrepancy flag will also be excluded; the technical ID is for tracking, not prediction. Other fields, including deposit type, room assignment, booking changes and parking requests, require a feature-availability review. Future model evaluation will use leakage-aware validation and metrics beyond accuracy.
 
 **Business limitations:** Booked room value is not actual revenue or confirmed revenue loss. Occupancy and RevPAR cannot be calculated reliably without room capacity data.
 
