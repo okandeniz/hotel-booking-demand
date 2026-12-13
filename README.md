@@ -1,4 +1,4 @@
-# Hotel Booking Cancellations: Analysis, BI and Prediction
+# Hotel Booking Demand — Machine Learning & Revenue Intelligence
 
 An end-to-end data project with booking data from two hotels in Portugal (a city hotel in Lisbon and a resort hotel in the Algarve), 2015–2017.
 
@@ -6,30 +6,34 @@ The project has four goals:
 
 1. **Data analysis:** Where, when and in which channels do cancellations happen?
 2. **Business intelligence:** Define the KPIs that hotel managers need every day and build a Power BI dashboard.
-3. **Data science:** Predict whether a booking will be cancelled, using only the information we have at booking time.
-4. **Model deployment:** Take the model out of the notebook and make it usable (API, simple app, batch predictions).
+3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
+4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status (2026-12-13):** Phases 0 and 1 are complete at the technical level. Phase 2 implementation, data export and validation are complete; the next technical phase is SQL Server and Excel analytics. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Model training, BI development and deployment are planned, not completed.
+> **Project status (2026-12-13):** Phases 0 and 1 are complete at the technical level. Phase 2 implementation, data export, validation and Git closure are complete; the next technical phase is SQL Server and Excel analytics. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Model training, BI development and deployment are planned, not completed.
 
-**Technical implementation progress:** 3 of 11 phases (27.27%); Phase 2 publication/closure is being finalized.
+**Technical implementation progress:** 3 of 11 phases (27.27%); Phase 2 closed at commit `8b7cc9d`. Four ML studies are planned; none has been trained. This percentage counts phases, not work effort.
 
 ---
 
 ## Project flow
 
 ```
-                     ┌──► SQL Server ──► Power BI dashboard ◄──────────────┐
-                     │    business        KPIs, DAX                        │
-Raw CSV ──► Python ──► Clean   questions                                   │ risk scores
-            cleaning   data ──► Hypothesis tests                           │
-                       │                                                   │
-                       └──► Cancellation model ──► Deployment ─────────────┘
-                                                    ├─ FastAPI (real-time predictions)
-                                                    ├─ Streamlit (demo app)
-                                                    └─ Batch predictions → SQL Server
+Raw CSV -> Python cleaning -> SQL Server -> Power BI / Excel
+                 |              |
+                 |              +-> Business analysis and statistical tests
+                 |
+                 +-> ML 01: Cancellation classification
+                 +-> ML 02: ADR regression
+                 +-> ML 03: Weekly booking demand forecasting
+                 +-> ML 04: Booking profile clustering
+                              |
+                        Model evaluation and acceptance
+                              |
+                      Batch SQL outputs / Power BI
+                      FastAPI / Streamlit demo
 ```
 
-In the planned final workflow, the model will write a cancellation risk score for each booking to SQL Server, and Power BI will show these scores on a "Risky Bookings" page. This will connect the data science output to the BI layer.
+The planned workflow uses separate booking-level scores and hotel-week forecasts. Models will be served only if their evaluation supports the intended use. The expected booking value is a simplified proxy, not actual revenue.
 
 ---
 
@@ -40,6 +44,9 @@ In the planned final workflow, the model will write a cancellation risk score fo
 - How do the daily rate (ADR) and demand change during the year? What is the potential booked room value associated with cancellations?
 - Which booking features are associated with a higher risk of cancellation? Are these differences statistically significant?
 - Can the hotel find high-risk bookings early and take action?
+- Can we estimate historical ADR from available booking information?
+- Can we forecast weekly recorded bookings by arrival week and hotel?
+- Which stable booking profiles can we identify for business analysis?
 
 ---
 
@@ -49,12 +56,12 @@ In the planned final workflow, the model will write a cancellation risk score fo
 |---|---|---|---|---|
 | 0 | Project setup | — | conda, VS Code, Git | Complete (technical) |
 | 1 | Data understanding | Data analysis | pandas, NumPy, matplotlib, seaborn, SciPy, statsmodels | Complete (technical) |
-| 2 | Data cleaning and new features | Data analysis | pandas, pytest | Implementation complete |
+| 2 | Data cleaning and new features | Data analysis | pandas, pytest | Complete |
 | 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Next |
 | 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Planned |
 | 5 | Power BI dashboard | Business intelligence | Power BI | Planned |
 | 6 | Hypothesis testing | Data science | SciPy | Planned |
-| 7 | Cancellation prediction model | Data science | scikit-learn, Optuna | Planned |
+| 7 | Multi-model ML development | Data science | scikit-learn, statsmodels, Optuna | Planned |
 | 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Planned |
 | 9 | Model API and demo app | Data science | FastAPI, pytest, Streamlit, optional Docker | Planned |
 | 10 | Findings and publishing | All | Markdown, GitHub | Planned |
@@ -78,6 +85,19 @@ In the planned final workflow, the model will write a cancellation risk score fo
 - Built a preparation pipeline, schema contract, CSV export and typed CSV loading functions.
 - Passed 181 automated tests (including 55 real-data tests), with zero warnings in the final strict run.
 - Exported and validated the local 119,390 × 55 CSV through temporary and persistent round-trip tests.
+
+### Planned ML studies — Phase 7
+
+| Study | Method | Notebook | Status |
+|---|---|---|---|
+| Cancellation risk | Classification | `03_cancellation_model.ipynb` | Planned |
+| Historical ADR | Regression | `04_adr_regression.ipynb` | Planned |
+| Weekly arrival-cohort booking demand | Time series | `05_demand_forecasting.ipynb` | Planned |
+| Booking profile segmentation | Clustering | `06_booking_segmentation.ipynb` | Planned |
+
+We will compare suitable preprocessing pipelines (unscaled, standard, robust, min-max, power and mixed transformations, with optional feature selection/PCA). Learned preprocessing and tuning use development folds only. Regression target transformations will be evaluated on the original ADR scale. Forecasts use chronological walk-forward validation and information available at each forecast origin. Clustering uses stability and interpretability checks rather than classification accuracy. We will compare models to simple baselines, report negative results and keep the final supervised test sets separate from selection.
+
+ADR timing and historical booking visibility require a readiness review. Forecasts describe recorded bookings by arrival period, not total market demand or occupancy. There is no unique customer ID, so segments describe booking profiles. The planned expected booked-room value proxy uses a calibrated cancellation probability, eligible ADR and booked nights; it is not actual revenue or a promise of savings.
 
 ### Next steps — Phase 3
 
@@ -255,18 +275,18 @@ The separate audit has 119,390 rows and 17 flags plus the technical ID. It conta
 | Round-trip validation | 12 |
 | **Total** | **181** |
 
-Final recorded run: `python -m pytest -q -W error` — 181 passed in 6.34 seconds. File fingerprints matched the following local reference files:
+Final recorded run: `python -m pytest -q -W error` — 181 passed in 6.96 seconds, with zero warnings (after whitespace corrections). File fingerprints matched the following local reference files:
 
 - Raw CSV SHA-256: `7C2AE42A7353905EA136E5C2287F17C92C5435826598BFBB8491C6F0C7B1FC06`
 - Processed CSV SHA-256: `61AA7AD4B10919491EEBCAD696896092911B7A8D9B84BD1063417E541C00509A`
 
-CSV round-trip checks compare non-floating-point values exactly after schema normalization, floating-point values with absolute tolerance 1e-8, and missing-value positions exactly. Fingerprints refer to the recorded files and environment, not guaranteed byte-identical output across all platforms. The original data and generated CSV are not distributed here. Notebook Run All/save was reported; explicit clean-kernel restart evidence is not recorded.
+CSV round-trip checks compare non-floating-point values exactly after schema normalization, floating-point values with absolute tolerance 1e-8, and missing-value positions exactly. Fingerprints refer to the recorded files and environment, not guaranteed byte-identical output across all platforms. The original data and generated CSV are not distributed here. Phase 2 notebook Restart Kernel & Run All/save was confirmed by the learner. Phase 1 separate clean-kernel evidence remains unverified.
 
 ### Modeling considerations
 
 The majority-class accuracy baseline is 62.96%, with a class imbalance ratio of approximately 1.70:1. No model has been trained yet.
 
-The planned prediction time is booking creation. `reservation_status` directly reveals the target, and `reservation_status_date` contains outcome-related information. Both will be excluded from model inputs. Outcome-dependent value proxies and the checkout discrepancy flag will also be excluded; the technical ID is for tracking, not prediction. Other fields, including deposit type, room assignment, booking changes and parking requests, require a feature-availability review. Future model evaluation will use leakage-aware validation and metrics beyond accuracy.
+For cancellation prediction, the planned prediction time is booking creation. `reservation_status` directly reveals the target, and `reservation_status_date` contains outcome-related information. Both will be excluded from model inputs. Outcome-dependent value proxies and the checkout discrepancy flag will also be excluded; the technical ID is for tracking, not prediction. Other fields, including ADR, deposit type, room assignment, booking changes and parking requests, require a feature-availability review. ADR regression must also exclude ADR-derived predictors. Forecasting and clustering have separate grain, feature and evaluation contracts. Future model evaluation will use leakage-aware validation and metrics beyond accuracy.
 
 **Business limitations:** Booked room value is not actual revenue or confirmed revenue loss. Occupancy and RevPAR cannot be calculated reliably without room capacity data.
 
