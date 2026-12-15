@@ -8,6 +8,9 @@ scikit-learn
 ipykernel
 statsmodels
 
+# Database connectivity
+pyodbc
+
 # Automated testing
 pytest
 
@@ -19,4 +22,3 @@ pytest
 # streamlit
 # requests
 # sqlalchemy
-# pyodbc

@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
 4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status (2026-12-13):** Phases 0 and 1 are complete at the technical level. Phase 2 implementation, data export, validation and Git closure are complete; the next technical phase is SQL Server and Excel analytics. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Model training, BI development and deployment are planned, not completed.
+> **Project status (2026-12-16):** Phases 0–3 are implemented. SQL Server business analysis, reusable BI views and Excel analytics are complete at the demonstrated level. The next phase is KPI design and the Power BI data model. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Power BI implementation, model training and deployment are planned, not completed.
 
-**Technical implementation progress:** 3 of 11 phases (27.27%); Phase 2 closed at commit `8b7cc9d`. Four ML studies are planned; none has been trained. This percentage counts phases, not work effort.
+**Technical implementation progress:** 4 of 11 phases (36.36%); Phase 2 closed at commit `8b7cc9d`. Phase 3 implementation and validation are complete; no separate publication hash is asserted here. Four ML studies are planned; none has been trained. This percentage counts phases, not work effort.
 
 ---
 
@@ -57,8 +57,8 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 | 0 | Project setup | — | conda, VS Code, Git | Complete (technical) |
 | 1 | Data understanding | Data analysis | pandas, NumPy, matplotlib, seaborn, SciPy, statsmodels | Complete (technical) |
 | 2 | Data cleaning and new features | Data analysis | pandas, pytest | Complete |
-| 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Next |
-| 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Planned |
+| 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Complete (implementation) |
+| 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Next |
 | 5 | Power BI dashboard | Business intelligence | Power BI | Planned |
 | 6 | Hypothesis testing | Data science | SciPy | Planned |
 | 7 | Multi-model ML development | Data science | scikit-learn, statsmodels, Optuna | Planned |
@@ -86,6 +86,15 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 - Passed 181 automated tests (including 55 real-data tests), with zero warnings in the final strict run.
 - Exported and validated the local 119,390 × 55 CSV through temporary and persistent round-trip tests.
 
+## Phase 3 — SQL Server and Excel implementation
+
+- Created a validated text staging table and a typed 55-column analytical table with a technical primary key, preserving all source records.
+- Reconciled all 119,390 rows and 6,566,450 cells against the prepared CSV using [Python/ODBC reconciliation](scripts/reconcile_sql.py); no mismatches were observed.
+- Implemented 16 [T-SQL scripts](sql/) for import, data quality, business analysis, window functions and BI views.
+- Created booking-detail, hotel-month and hotel-week views. Reconciled booking counts, cancellation counts and value proxies across all three grains.
+- Built a local Excel workbook using Power Query, PivotTables, COUNTIFS, SUMIFS, XLOOKUP and a KPI dashboard. Global control totals and selected hotel-month booking counts matched SQL.
+- Re-ran the existing 181 automated tests (10.73 seconds, zero warnings) and checked dependencies.
+
 ### Planned ML studies — Phase 7
 
 | Study | Method | Notebook | Status |
@@ -99,9 +108,9 @@ We will compare suitable preprocessing pipelines (unscaled, standard, robust, mi
 
 ADR timing and historical booking visibility require a readiness review. Forecasts describe recorded bookings by arrival period, not total market demand or occupancy. There is no unique customer ID, so segments describe booking profiles. The planned expected booked-room value proxy uses a calibrated cancellation probability, eligible ADR and booked nights; it is not actual revenue or a promise of savings.
 
-### Next steps — Phase 3
+### Next steps — Phase 4
 
-Load the prepared dataset into SQL Server using a staging and validation workflow, reconcile the typed table with Python results, answer business questions with T-SQL, build views for Power BI and check selected results in Excel. SQL/BI work has not yet been implemented.
+Define a KPI dictionary, connect Power BI to SQL Server, design a star schema and date dimensions, implement DAX measures, and reconcile filter-context results against SQL and Excel. Dashboard development follows in Phase 5.
 
 ---
 
@@ -116,7 +125,10 @@ hotel booking demand/
 │   └── processed/
 │       └── hotel_bookings_clean.csv # generated locally; not tracked
 ├── notebooks/                      # Python notebooks
-├── sql/                            # T-SQL scripts
+├── sql/                            # 16 T-SQL scripts
+├── scripts/
+│   └── reconcile_sql.py             # CSV-to-SQL parity check
+├── excel/                          # local-only Excel analysis workbook
 ├── powerbi/                        # Power BI file
 ├── docs/                           # local data dictionary, KPI dictionary, model card
 ├── models/                         # saved model files
@@ -139,7 +151,7 @@ hotel booking demand/
 ```
 
 **Golden rule:** We never touch the raw data (`data/hotel_bookings.csv`). All cleaning happens in code, and the result goes to `data/processed/`.
-This supports reproducible analysis. Raw and processed datasets, local planning files and learning notes are not published to GitHub. Only the root README is published among Markdown files.
+This supports reproducible analysis. Raw and processed datasets, the data-bearing Excel workbook, local planning files and learning notes are not published to GitHub. Only the root README is published among Markdown files.
 
 ---
 
@@ -169,6 +181,17 @@ This project uses its own conda environment, so its package versions do not affe
    ```
    The full suite requires both the original and processed CSV files. The export command refuses to overwrite an existing file. If a new export is needed, review and archive the previous file first. Tests do not overwrite the persistent dataset. The original CSV must match the reference SHA-256 below for the fixed-data regression tests.
 7. Open [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb) in VS Code, click **Select Kernel → Python Environments** (top right) and choose `hotel-booking`.
+
+### SQL Server setup (local Windows environment)
+
+Use SQL Server 2022 Developer Edition, SSMS and an installed ODBC Driver 17 for SQL Server (the driver is separate from `pyodbc`). The demonstrated connection uses `localhost`, database `HotelBookingDemand`, and Windows authentication. For a **new, empty project database only**, run `sql/01_create_database.sql` and `sql/02_create_staging_table.sql` in order. Do not recreate or reload existing populated tables. The SQL Server service must have read access to the CSV path. The import script uses a SQLCMD variable for a portable local path:
+
+```powershell
+$csvPath = (Resolve-Path "data/processed/hotel_bookings_clean.csv").Path
+sqlcmd -S localhost -E -d HotelBookingDemand -b -i "sql/03_import_staging_data.sql" -v "CleanCsvPath=$csvPath"
+```
+
+The initial load and parity were verified; the parameterized path was edited afterward and has not been re-executed. Run validation `04`, create/load the typed table with `05`–`06`, and validate with `07`. From the project root run `python scripts/reconcile_sql.py`. Scripts `08`–`15` contain business analyses; `16` creates and reconciles the BI views. The local Excel workbook connects to these views and is not distributed with the repository. Avoid exposing SQL credentials, datasets or local workbooks.
 
 Not using conda? Create a virtual environment with `python -m venv .venv`, activate it, and run `pip install -r requirements.txt`.
 
@@ -281,6 +304,24 @@ Final recorded run: `python -m pytest -q -W error` — 181 passed in 6.96 second
 - Processed CSV SHA-256: `61AA7AD4B10919491EEBCAD696896092911B7A8D9B84BD1063417E541C00509A`
 
 CSV round-trip checks compare non-floating-point values exactly after schema normalization, floating-point values with absolute tolerance 1e-8, and missing-value positions exactly. Fingerprints refer to the recorded files and environment, not guaranteed byte-identical output across all platforms. The original data and generated CSV are not distributed here. Phase 2 notebook Restart Kernel & Run All/save was confirmed by the learner. Phase 1 separate clean-kernel evidence remains unverified.
+
+### Phase 3 — SQL and Excel results
+
+| Validation / metric | Observed result |
+|---|---:|
+| CSV–SQL compared rows / cells | 119,390 / 6,566,450 |
+| Cell mismatches | 0 |
+| Booking detail / monthly / weekly view rows | 119,390 / 52 / 228 |
+| Partial hotel-week rows | 4 |
+| Total bookings / cancellations in each view | 119,390 / 44,224 |
+| Booked / canceled / stayed value proxy | 42,723,561.33 / 16,727,237.12 / 25,996,324.21 |
+| Excel global control checks | 9 matching results |
+| May 2017 City / Resort booking-count checks | 4,556 / 1,757 (both PASS) |
+| Phase 3 regression suite | 181 passed in 10.73s, zero warnings |
+
+Cancellation risk increased across lead-time bands from 9.63% to 57.01%. The 181+ day group had 5.92 times the observed risk of the 0–7 day group. Online TA, Groups and Offline TA/TO account for 94.49% of the City Hotel and 89.62% of the Resort Hotel canceled value proxy. Resort Hotel has a wider ADR distribution (IQR 75.00 vs 46.80), with higher summer ADR. An IQR boundary precision issue was corrected with decimal comparisons, without changing source data. The extreme ADR of 5,400 remains flagged. Near-100% cancellation in several Non Refund groups requires a point-in-time feature review. These are descriptive associations, not causal estimates.
+
+The date range is July 2015–August 2017, with 26 observed months per hotel. The derived booking-date series is restricted by the arrival-date coverage and is not a complete historical booking-creation series. Weekly partial-period flags describe calendar coverage, not guaranteed collection completeness. Rates and mean ADR are calculated using their appropriate denominators rather than averaging precomputed group rates. Excel month-level values were displayed rounded to whole units; cents-level month reconciliation was not independently observed.
 
 ### Modeling considerations
 

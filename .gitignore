@@ -23,3 +23,7 @@ htmlcov/
 
 # Raw dataset
 /data/hotel_bookings.csv
+
+# Local Excel analysis files
+/excel/*.xlsx
+/excel/*.xlsm
