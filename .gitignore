@@ -27,3 +27,6 @@ htmlcov/
 # Local Excel analysis files
 /excel/*.xlsx
 /excel/*.xlsm
+
+# Power BI files containing imported data
+*.pbix

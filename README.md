@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
 4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status (2026-12-16):** Phases 0–3 are implemented. SQL Server business analysis, reusable BI views and Excel analytics are complete at the demonstrated level. The next phase is KPI design and the Power BI data model. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Power BI implementation, model training and deployment are planned, not completed.
+> **Project status (2026-12-16):** Phases 0–4 are implemented at the demonstrated level. SQL Server, Excel analytics and the Power BI data model with DAX measures are complete; final local organization and publication checks remain. Dashboard design follows in Phase 5. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Dashboard design, model training and deployment are planned, not completed.
 
-**Technical implementation progress:** 4 of 11 phases (36.36%); Phase 2 closed at commit `8b7cc9d`. Phase 3 implementation and validation are complete; no separate publication hash is asserted here. Four ML studies are planned; none has been trained. This percentage counts phases, not work effort.
+**Technical implementation progress:** 5 of 11 phases (45.45%); Phase 4 numerical validation is complete. This is implementation progress, not a claim of verified Git closure. Four ML studies are planned; none has been trained. This percentage counts phases, not work effort.
 
 ---
 
@@ -58,7 +58,7 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 | 1 | Data understanding | Data analysis | pandas, NumPy, matplotlib, seaborn, SciPy, statsmodels | Complete (technical) |
 | 2 | Data cleaning and new features | Data analysis | pandas, pytest | Complete |
 | 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Complete (implementation) |
-| 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Next |
+| 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Complete (implementation) |
 | 5 | Power BI dashboard | Business intelligence | Power BI | Planned |
 | 6 | Hypothesis testing | Data science | SciPy | Planned |
 | 7 | Multi-model ML development | Data science | scikit-learn, statsmodels, Optuna | Planned |
@@ -95,6 +95,14 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 - Built a local Excel workbook using Power Query, PivotTables, COUNTIFS, SUMIFS, XLOOKUP and a KPI dashboard. Global control totals and selected hotel-month booking counts matched SQL.
 - Re-ran the existing 181 automated tests (10.73 seconds, zero warnings) and checked dependencies.
 
+## Phase 4 — Power BI data model and DAX
+
+- Imported the validated SQL booking-detail view into Power BI. The star schema has 119,390 fact rows, seven categorical dimensions and a 1,826-day calendar; eight active and one inactive single-direction relationships.
+- Implemented 39 measures for booking performance, behavior, revenue proxies, data quality, advanced analytics, date intelligence and scenario analysis.
+- Validated segment filter context, context transition, alternative date roles, weighted ADR, monthly time comparisons and a disconnected cancellation-reduction parameter.
+- Reconciled global, hotel and multi-dimensional results against SQL. The existing Python regression suite passed (181 tests, 8.27 seconds, strict warning mode).
+- The data-bearing PBIX is local and excluded from Git. Report pages and visual acceptance are planned for Phase 5.
+
 ### Planned ML studies — Phase 7
 
 | Study | Method | Notebook | Status |
@@ -108,9 +116,9 @@ We will compare suitable preprocessing pipelines (unscaled, standard, robust, mi
 
 ADR timing and historical booking visibility require a readiness review. Forecasts describe recorded bookings by arrival period, not total market demand or occupancy. There is no unique customer ID, so segments describe booking profiles. The planned expected booked-room value proxy uses a calibrated cancellation probability, eligible ADR and booked nights; it is not actual revenue or a promise of savings.
 
-### Next steps — Phase 4
+### Next steps — Phase 5
 
-Define a KPI dictionary, connect Power BI to SQL Server, design a star schema and date dimensions, implement DAX measures, and reconcile filter-context results against SQL and Excel. Dashboard development follows in Phase 5.
+Build manager-facing report pages using the validated data model and measures. Add consistent design, slicers, dynamic titles, tooltips, drill-through and scenario interactions; test no-data states and filter results. No ML outputs are available yet.
 
 ---
 
@@ -129,7 +137,7 @@ hotel booking demand/
 ├── scripts/
 │   └── reconcile_sql.py             # CSV-to-SQL parity check
 ├── excel/                          # local-only Excel analysis workbook
-├── powerbi/                        # Power BI file
+├── powerbi/                        # local data-bearing PBIX; theme assets
 ├── docs/                           # local data dictionary, KPI dictionary, model card
 ├── models/                         # saved model files
 ├── src/                            # reusable Python code
@@ -151,7 +159,7 @@ hotel booking demand/
 ```
 
 **Golden rule:** We never touch the raw data (`data/hotel_bookings.csv`). All cleaning happens in code, and the result goes to `data/processed/`.
-This supports reproducible analysis. Raw and processed datasets, the data-bearing Excel workbook, local planning files and learning notes are not published to GitHub. Only the root README is published among Markdown files.
+This supports reproducible analysis. Raw and processed datasets, the data-bearing Excel workbook and PBIX, local planning files and learning notes are not published to GitHub. Only the root README is published among Markdown files.
 
 ---
 
@@ -322,6 +330,24 @@ CSV round-trip checks compare non-floating-point values exactly after schema nor
 Cancellation risk increased across lead-time bands from 9.63% to 57.01%. The 181+ day group had 5.92 times the observed risk of the 0–7 day group. Online TA, Groups and Offline TA/TO account for 94.49% of the City Hotel and 89.62% of the Resort Hotel canceled value proxy. Resort Hotel has a wider ADR distribution (IQR 75.00 vs 46.80), with higher summer ADR. An IQR boundary precision issue was corrected with decimal comparisons, without changing source data. The extreme ADR of 5,400 remains flagged. Near-100% cancellation in several Non Refund groups requires a point-in-time feature review. These are descriptive associations, not causal estimates.
 
 The date range is July 2015–August 2017, with 26 observed months per hotel. The derived booking-date series is restricted by the arrival-date coverage and is not a complete historical booking-creation series. Weekly partial-period flags describe calendar coverage, not guaranteed collection completeness. Rates and mean ADR are calculated using their appropriate denominators rather than averaging precomputed group rates. Excel month-level values were displayed rounded to whole units; cents-level month reconciliation was not independently observed.
+
+### Phase 4 — Power BI results
+
+| Metric / validation | Observed result |
+|---|---:|
+| Fact rows / unique technical IDs | 119,390 / 119,390 |
+| Relationship key checks | 9; zero unmatched keys |
+| Implemented DAX measures | 39 |
+| Booked nights / average booked nights | 409,257 / 3.43 |
+| Average ADR / booked-night-weighted ADR | 101.83 / 104.40 |
+| ADR coverage | 119,389 / 119,390 (99.99916%) |
+| Comparable Jan–Aug 2016 / 2017 bookings | 36,796 / 40,687 (+10.57%) |
+| Monthly time-intelligence reconciliation | 26 months |
+| Scenario validation | 7 global and 6 hotel cases |
+| Multi-dimensional KPI reconciliation | 13/13 matched SQL |
+| Regression suite | 181 passed in 8.27s |
+
+The Groups segment has a cancellation rate 1.65 times the overall benchmark. The benchmark adapts to other filters. Small segments require caution. A 10% relative cancellation-reduction scenario gives a 33.34% cancellation rate and a recovered value proxy of 1,672,723.71 under proportional value and fixed-volume assumptions. It is not a forecast, causal impact or realized revenue. Monthly comparisons exclude incomplete calendar coverage; the 2015 YTD is blank because the first six months are outside the dataset. Booking-date cohorts remain arrival-selected.
 
 ### Modeling considerations
 
