@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
 4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status (2026-12-16):** Phases 0–4 are implemented at the demonstrated level. SQL Server, Excel analytics and the Power BI data model with DAX measures are complete; final local organization and publication checks remain. Dashboard design follows in Phase 5. The exploratory and preparation analysis is available in [Notebook 01](notebooks/01_data_understanding_and_cleaning.ipynb). Dashboard design, model training and deployment are planned, not completed.
+> **Project status (2026-12-18):** Phases 0–5 are implemented. The project now includes SQL Server, Excel and an eight-page Power BI report with interactive business analysis. The next phase is statistical hypothesis testing. Model training and deployment are planned, not completed.
 
-**Technical implementation progress:** 5 of 11 phases (45.45%); Phase 4 numerical validation is complete. This is implementation progress, not a claim of verified Git closure. Four ML studies are planned; none has been trained. This percentage counts phases, not work effort.
+**Technical implementation progress:** 6 of 11 phases (54.55%). Phase 5 dashboard implementation and manual BI regression are complete; four ML studies are planned and none has been trained. This percentage counts phases, not work effort.
 
 ---
 
@@ -59,7 +59,7 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 | 2 | Data cleaning and new features | Data analysis | pandas, pytest | Complete |
 | 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Complete (implementation) |
 | 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Complete (implementation) |
-| 5 | Power BI dashboard | Business intelligence | Power BI | Planned |
+| 5 | Power BI dashboard | Business intelligence | Power BI | Complete (implementation) |
 | 6 | Hypothesis testing | Data science | SciPy | Planned |
 | 7 | Multi-model ML development | Data science | scikit-learn, statsmodels, Optuna | Planned |
 | 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Planned |
@@ -101,7 +101,46 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 - Implemented 39 measures for booking performance, behavior, revenue proxies, data quality, advanced analytics, date intelligence and scenario analysis.
 - Validated segment filter context, context transition, alternative date roles, weighted ADR, monthly time comparisons and a disconnected cancellation-reduction parameter.
 - Reconciled global, hotel and multi-dimensional results against SQL. The existing Python regression suite passed (181 tests, 8.27 seconds, strict warning mode).
-- The data-bearing PBIX is local and excluded from Git. Report pages and visual acceptance are planned for Phase 5.
+- The data-bearing PBIX is local and excluded from Git. Phase 5 builds on this validated model.
+
+## Phase 5 — Power BI dashboard and business intelligence
+
+The report includes five main pages, two drill-through detail pages and one custom report page tooltip. The validated model was reused, with 54 DAX measures in total (39 from Phase 4 and 15 added for report analytics and presentation).
+
+![Executive overview of the hotel booking report](powerbi/screenshots/01_overview.png)
+
+### Dashboard pages
+
+| Page | Business purpose | Preview |
+|---|---|---|
+| Overview | Booking volume, cancellation rate, ADR, value and lead-time risk | [Screenshot](powerbi/screenshots/01_overview.png) |
+| Seasonality | Monthly trends, rolling average, ADR, seasonal demand and time comparisons | [Screenshot](powerbi/screenshots/02_seasonality.png) |
+| Channels and Markets | Volume, segment risk, distribution channels and canceled value | [Screenshot](powerbi/screenshots/03_channels_and_markets.png) |
+| Countries | Top countries, risk and volume, and country KPI matrix | [Screenshot](powerbi/screenshots/04_countries.png) |
+| Scenario Analysis | Relative cancellation reduction and potential value proxy | [Screenshot](powerbi/screenshots/05_scenario_analysis.png) |
+| Country Details | Drill-through analysis of Portugal (PRT) | [Screenshot](powerbi/screenshots/06_country_details.png) |
+| Market Segment Details | Drill-through analysis of the Groups segment | [Screenshot](powerbi/screenshots/07_market_segment_details.png) |
+| KPI Tooltip | Context-sensitive risk and benchmark details for Groups | [Screenshot](powerbi/screenshots/08_kpi_tooltip.png) |
+
+### Interactive features
+
+- Consistent [JSON report theme](powerbi/hotel_theme.json), KPI cards, dynamic titles and conditional formatting.
+- Synchronized Hotel and Arrival Year slicers on five main pages, with local segment, country and scenario selections.
+- Page navigator, reset bookmarks, back buttons, contextual drill-through and a custom tooltip.
+- Context-aware segment and country benchmarks. Low-volume groups are marked neutral; the country scatter uses a minimum of 100 bookings and a logarithmic booking-volume axis.
+- Monthly MoM, YoY, YTD and rolling-average measures use observed data coverage and blank guards.
+
+### Scenario example
+
+![What-if cancellation reduction scenario at 10 percent](powerbi/screenshots/05_scenario_analysis.png)
+
+A 10% relative reduction in cancellations changes the overall scenario rate from 37.04% to 33.34%, with 4,422.4 illustrative avoided cancellations and about 1.67 M in recovered value proxy. The scenario assumes unchanged booking volume and proportional reduction in canceled value. This is a sensitivity analysis, not a forecast, actual revenue or proven savings.
+
+### Short portfolio walkthrough
+
+Start with the Executive Overview to see the 119,390 booking records and the 37.04% cancellation rate. Move to Seasonality to compare demand and ADR over time. In Channels and Markets, compare the booking volume of Online TA with the higher relative cancellation risk of Groups. Explore Portugal through the country drill-through and use the tooltip to inspect benchmark context. Finally, adjust the What-if slider to compare the current and scenario cancellation rates. The report supports exploratory business decisions while making its data and financial limitations clear.
+
+The screenshots show the local Power BI report, not a live hosted report. The data-bearing PBIX remains private and is not distributed with this repository.
 
 ### Planned ML studies — Phase 7
 
@@ -116,9 +155,9 @@ We will compare suitable preprocessing pipelines (unscaled, standard, robust, mi
 
 ADR timing and historical booking visibility require a readiness review. Forecasts describe recorded bookings by arrival period, not total market demand or occupancy. There is no unique customer ID, so segments describe booking profiles. The planned expected booked-room value proxy uses a calibrated cancellation probability, eligible ADR and booked nights; it is not actual revenue or a promise of savings.
 
-### Next steps — Phase 5
+### Next steps — Phase 6
 
-Build manager-facing report pages using the validated data model and measures. Add consistent design, slicers, dynamic titles, tooltips, drill-through and scenario interactions; test no-data states and filter results. No ML outputs are available yet.
+Investigate the descriptive findings using statistical hypothesis tests, assumption checks, effect sizes, confidence intervals and multiple-test adjustments. Discuss observational limitations and correlation versus causation. No ML outputs are available yet; model training starts in Phase 7.
 
 ---
 
@@ -137,7 +176,10 @@ hotel booking demand/
 ├── scripts/
 │   └── reconcile_sql.py             # CSV-to-SQL parity check
 ├── excel/                          # local-only Excel analysis workbook
-├── powerbi/                        # local data-bearing PBIX; theme assets
+├── powerbi/
+│   ├── hotel_dashboard.pbix        # local only; not tracked
+│   ├── hotel_theme.json            # reusable report theme
+│   └── screenshots/                # eight report previews
 ├── docs/                           # local data dictionary, KPI dictionary, model card
 ├── models/                         # saved model files
 ├── src/                            # reusable Python code
@@ -348,6 +390,23 @@ The date range is July 2015–August 2017, with 26 observed months per hotel. Th
 | Regression suite | 181 passed in 8.27s |
 
 The Groups segment has a cancellation rate 1.65 times the overall benchmark. The benchmark adapts to other filters. Small segments require caution. A 10% relative cancellation-reduction scenario gives a 33.34% cancellation rate and a recovered value proxy of 1,672,723.71 under proportional value and fixed-volume assumptions. It is not a forecast, causal impact or realized revenue. Monthly comparisons exclude incomplete calendar coverage; the 2015 YTD is blank because the first six months are outside the dataset. Booking-date cohorts remain arrival-selected.
+
+### Phase 5 — Dashboard and acceptance results
+
+| Metric / validation | Observed result |
+|---|---:|
+| Report pages | 8 (5 main, 3 hidden helpers) |
+| DAX measures (total) | 54 |
+| Main-page KPI cards / analytical visuals | 21 / 18 |
+| Final BI regression | 7/7 passed (manual acceptance) |
+| Python regression suite | 181 passed in 19.16s |
+| Portfolio screenshots | 8 |
+| Groups cancellation rate / segment risk index | 61.06% / 1.65 |
+| Online TA bookings / canceled value proxy | 56,477 / 10.23 M |
+| Portugal bookings / cancellation rate | 48,590 / 56.64% |
+| 10% relative reduction: scenario rate / avoided cancellations | 33.34% / 4,422.4 |
+
+BI validation covered filter interactions, context transfer, benchmark behavior, reset and scenario limits, synchronized slicers and save/reopen. The Python tests are separate from manual Power BI acceptance. The existing Python suite passed; the recorded 19.16s run used the standard quiet mode. Cancellation risk and value patterns are descriptive. Country and segment comparisons do not establish causality, especially in small groups.
 
 ### Modeling considerations
 

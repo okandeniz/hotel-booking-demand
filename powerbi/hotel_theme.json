@@ -1,0 +1,46 @@
+
+{
+    "name": "Hotel Booking Intelligence",
+    "dataColors": [
+        "#689EB8",
+        "#A79B94",
+        "#294958",
+        "#92B8CA",
+        "#C7BDB6",
+        "#64748B",
+        "#CBD5E1",
+        "#475569"
+    ],
+    "background": "#F3F4F6",
+    "foreground": "#1F2937",
+    "tableAccent": "#689EB8",
+    "good": "#689EB8",
+    "neutral": "#A79B94",
+    "bad": "#FF5A60",
+    "maximum": "#FF5A60",
+    "center": "#F3F4F6",
+    "minimum": "#689EB8",
+    "null": "#D1D5DB",
+    "textClasses": {
+        "callout": {
+            "fontFace": "Segoe UI",
+            "fontSize": 30,
+            "color": "#1F2937"
+        },
+        "title": {
+            "fontFace": "Segoe UI Semibold",
+            "fontSize": 14,
+            "color": "#1F2937"
+        },
+        "header": {
+            "fontFace": "Segoe UI Semibold",
+            "fontSize": 12,
+            "color": "#1F2937"
+        },
+        "label": {
+            "fontFace": "Segoe UI",
+            "fontSize": 11,
+            "color": "#6B7280"
+        }
+    }
+}
