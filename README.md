@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
 4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status (2026-12-18):** Phases 0–5 are implemented. The project now includes SQL Server, Excel and an eight-page Power BI report with interactive business analysis. The next phase is statistical hypothesis testing. Model training and deployment are planned, not completed.
+> **Project status:** Phases 0–6 are implemented at the demonstrated analytical level, including SQL Server, Excel, an eight-page Power BI report and statistical hypothesis testing. Four machine learning studies and deployment are planned, not completed.
 
-**Technical implementation progress:** 6 of 11 phases (54.55%). Phase 5 dashboard implementation and manual BI regression are complete; four ML studies are planned and none has been trained. This percentage counts phases, not work effort.
+**Technical implementation progress:** 7 of 11 phases (63.64%). The Phase 6 statistical analyses and existing strict regression suite are complete. Four ML studies are planned and none has been trained. This percentage counts implemented phases, not work effort.
 
 ---
 
@@ -60,7 +60,7 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 | 3 | Business analysis with SQL | Data analysis | SQL Server (T-SQL), Excel | Complete (implementation) |
 | 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Complete (implementation) |
 | 5 | Power BI dashboard | Business intelligence | Power BI | Complete (implementation) |
-| 6 | Hypothesis testing | Data science | SciPy | Planned |
+| 6 | Hypothesis testing | Data science | SciPy, statsmodels | Complete (analytical implementation) |
 | 7 | Multi-model ML development | Data science | scikit-learn, statsmodels, Optuna | Planned |
 | 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Planned |
 | 9 | Model API and demo app | Data science | FastAPI, pytest, Streamlit, optional Docker | Planned |
@@ -142,6 +142,16 @@ Start with the Executive Overview to see the 119,390 booking records and the 37.
 
 The screenshots show the local Power BI report, not a live hosted report. The data-bearing PBIX remains private and is not distributed with this repository.
 
+## Phase 6 — Statistical hypothesis testing and experiment design
+
+- Used the frozen prepared dataset in [Notebook 02](notebooks/02_hypothesis_testing.ipynb) without changing records or source files.
+- Evaluated six exploratory primary hypotheses with Pearson chi-square and Welch's t-test, two complementary Mann–Whitney U tests, effect sizes, and unadjusted confidence intervals. Compared Holm and Benjamini–Hochberg multiple-test corrections.
+- Investigated common market-segment composition with direct standardization, duplicate-pattern and extreme ADR sensitivity, sparse expected counts and descriptive temporal dependence.
+- Designed a hypothetical booking-confirmation A/B experiment and calculated sample sizes for multiple cancellation-reduction targets and power levels. A synthetic practice example distinguishes statistical significance from business significance; no actual intervention was conducted.
+- Ran the existing 181 automated tests in strict warning mode (10.69 seconds); raw and processed data hashes matched their reference values. No data changes or new model training.
+
+The hypotheses are exploratory and rely on statistical assumptions that cannot all be verified, especially observation independence. Statistical association is not causation or model feature importance.
+
 ### Planned ML studies — Phase 7
 
 | Study | Method | Notebook | Status |
@@ -155,9 +165,9 @@ We will compare suitable preprocessing pipelines (unscaled, standard, robust, mi
 
 ADR timing and historical booking visibility require a readiness review. Forecasts describe recorded bookings by arrival period, not total market demand or occupancy. There is no unique customer ID, so segments describe booking profiles. The planned expected booked-room value proxy uses a calibrated cancellation probability, eligible ADR and booked nights; it is not actual revenue or a promise of savings.
 
-### Next steps — Phase 6
+### Next steps — Phase 7
 
-Investigate the descriptive findings using statistical hypothesis tests, assumption checks, effect sizes, confidence intervals and multiple-test adjustments. Discuss observational limitations and correlation versus causation. No ML outputs are available yet; model training starts in Phase 7.
+Define the research protocol, business decisions, task-specific prediction times, feature eligibility, label availability, chronological development folds, protected test sets and baseline/acceptance criteria before training. Compare preprocessing pipelines and eligible models only on development data. Review duplicate patterns, seasonal/temporal dependence, and ADR timing identified in Phase 6. No ML outputs are available yet.
 
 ---
 
@@ -171,7 +181,9 @@ hotel booking demand/
 │   ├── hotel_bookings.csv          # raw data from Kaggle — we never change it
 │   └── processed/
 │       └── hotel_bookings_clean.csv # generated locally; not tracked
-├── notebooks/                      # Python notebooks
+├── notebooks/
+│   ├── 01_data_understanding_and_cleaning.ipynb
+│   └── 02_hypothesis_testing.ipynb
 ├── sql/                            # 16 T-SQL scripts
 ├── scripts/
 │   └── reconcile_sql.py             # CSV-to-SQL parity check
@@ -407,6 +419,47 @@ The Groups segment has a cancellation rate 1.65 times the overall benchmark. The
 | 10% relative reduction: scenario rate / avoided cancellations | 33.34% / 4,422.4 |
 
 BI validation covered filter interactions, context transfer, benchmark behavior, reset and scenario limits, synchronized slicers and save/reopen. The Python tests are separate from manual Power BI acceptance. The existing Python suite passed; the recorded 19.16s run used the standard quiet mode. Cancellation risk and value patterns are descriptive. Country and segment comparisons do not establish causality, especially in small groups.
+
+### Phase 6 — Statistical results
+
+| Primary test | Method | Effect or observed difference |
+|---|---|---|
+| Hotel type × cancellation | Pearson chi-square | Cramér's V 0.1365 |
+| Market segment × cancellation | Pearson chi-square | Cramér's V 0.2667 |
+| Deposit type × cancellation | Pearson chi-square | Cramér's V 0.4815 |
+| Lead time group × cancellation | Pearson chi-square | Cramér's V 0.3162 |
+| Lead time by cancellation | Welch t-test | 64.86 days; Cohen's d 0.6349 |
+| Analytical ADR by hotel | Welch t-test | 10.35; Cohen's d 0.2058 |
+
+All six primary hypotheses were rejected after Holm and Benjamini–Hochberg correction under the statistical assumptions. The small Undefined market segment (2 records) was excluded from the primary market-segment test; the dataset itself was not changed. The expected frequency conditions were satisfied in all four primary categorical tests. Complementary Mann–Whitney U analyses supported the direction of the mean comparisons (rank-biserial 0.3785 for lead time and 0.2607 for ADR). Many p-values underflowed numerically; they are not mathematically zero.
+
+| Additional finding | Result |
+|---|---:|
+| City vs Resort cancellation difference | 13.96 pp (unadjusted 95% CI: 13.41–14.52 pp) |
+| Lead-time mean difference 95% CI | 63.58–66.15 days |
+| ADR mean difference 95% CI | 9.68–11.02 |
+| Common-segment crude / standardized hotel gap | 14.02 / 11.69 pp |
+| Deduplicated pattern sensitivity — booking count | 87,396 (vs 119,390) |
+| Deduplicated pattern sensitivity — cancellation rate | 27.49% (vs 37.04%) |
+| Deduplicated pattern sensitivity — hotel gap | 6.56 pp (vs 13.96 pp) |
+| ADR gap with ADR 5,400 excluded | 10.28 (vs 10.35) |
+| Arrival months where City cancellation rate is higher | 24 of 26 |
+| Lag-1 autocorrelation of monthly hotel risk gap | 0.5234 (descriptive) |
+| Regression suite | 181 passed in 10.69s, strict mode |
+
+The direct standardization uses 119,151 records in six comparable segments. Duplicate-looking records have no verified original unique booking ID; removing them for sensitivity materially changed the results, but all records remain in the primary dataset. Including the two Undefined segment rows changes the descriptive effect very little but violates a common expected-frequency condition. The monthly diagnostic suggests potential temporal dependence; there are only two hotels and 26 observed months. Hypothesis selection was based on earlier exploration. Neither confidence intervals nor significance establish independence, causality, or point-in-time predictor availability.
+
+#### Hypothetical A/B experiment planning
+
+For an illustrative historical baseline of 37.04% cancellation and equal random allocation, two-sided 5% significance and 80% power:
+
+| Relative cancellation reduction | Target rate (%) | Required records per group | Total |
+|---|---:|---:|---:|
+| 5% | 35.19 | 10,557 | 21,114 |
+| 10% | 33.34 | 2,608 | 5,216 |
+| 15% | 31.49 | 1,144 | 2,288 |
+
+At 90% power, the respective total sample sizes are 28,266, 6,982 and 3,062. These are planning estimates under the independent-observation assumption, not actual experiment results. A synthetic example (2,608 observations per group) produced a statistically significant reduction (p=0.0299), but the observed 7.81% relative reduction did not meet a hypothetical 10% business target. Actual pilot population baseline, randomization unit, clustering and outcome maturity must be reviewed before running an experiment.
 
 ### Modeling considerations
 
