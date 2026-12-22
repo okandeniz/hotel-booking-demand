@@ -322,4 +322,3 @@ def test_pca_reduces_numeric_dimensions_without_refit():
         pca.components_,
         components_before,
     )
-

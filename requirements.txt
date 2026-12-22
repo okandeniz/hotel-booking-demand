@@ -14,6 +14,12 @@ pyodbc
 # Automated testing
 pytest
 
+# Advanced machine learning
+lightgbm==4.7.0
+xgboost==3.5.0
+catboost==1.2.10
+optuna==5.1.0
+
 # Model deployment (future phases)
 # joblib
 # fastapi

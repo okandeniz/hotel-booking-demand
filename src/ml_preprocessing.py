@@ -117,7 +117,7 @@ def build_numeric_pipeline(pipeline_id: str) -> Pipeline:
                ),
            ),
            *transformations[pipeline_id]
-       ] 
+       ]
     )
 
 def normalize_categorical_values(values):
@@ -217,5 +217,3 @@ def build_preprocessor(
         remainder="drop",
         sparse_threshold=1.0 if sparse_output else 0.0,
     )
-
-
