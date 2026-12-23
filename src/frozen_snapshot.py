@@ -3,6 +3,8 @@
 from hashlib import sha256
 from pathlib import Path
 
+import pandas as pd
+
 from src.data_export import load_prepared_bookings
 from src.ml_splits import split_booking_positions
 
@@ -67,11 +69,12 @@ def frozen_holdout(bookings):
 
 def verify_evaluation_eligibility(holdout):
     """Confirm the registered evaluation rules, separately from random sampling."""
-    status = holdout["reservation_status_date"]
+    status = pd.to_datetime(holdout["reservation_status_date"])
+    booking_dates = pd.to_datetime(holdout["booking_date"])
     valid = (
         status.notna()
-        & status.ge(holdout["booking_date"])
-        & status.lt(OBSERVATION_END)
+        & status.ge(booking_dates)
+        & status.lt(pd.Timestamp(OBSERVATION_END))
         & holdout["is_canceled"].isin([0, 1])
         & holdout["adr_for_analysis"].ge(0)
         & holdout["adr_for_analysis"].lt(float("inf"))

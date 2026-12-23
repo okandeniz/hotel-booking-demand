@@ -8,6 +8,7 @@ from sklearn.pipeline import make_pipeline
 from src import package_models
 from src.batch_scores import build_batch
 from src.booking_scoring import SCORE_COLUMNS, score_model
+from src.frozen_snapshot import verify_evaluation_eligibility
 from src.ml_features import SUPERVISED_CATEGORICAL, SUPERVISED_NUMERIC, build_booking_features
 from src.ml_preprocessing import build_preprocessor
 
@@ -70,3 +71,15 @@ def test_frozen_parity_joins_by_id_and_rejects_material_drift(monkeypatch):
         package_models.compare_frozen_scores("cancellation", scored.assign(risk_flag=0), reference)
     with pytest.raises(ValueError, match="parity"):
         package_models.compare_frozen_scores("cancellation", scored.assign(p_cancel=0.6), reference)
+
+
+def test_evaluation_eligibility_normalizes_status_dates_and_excludes_cutoff():
+    holdout = pd.DataFrame({
+        "reservation_status_date": pd.Series(["2017-09-14"], dtype="string"),
+        "booking_date": pd.to_datetime(["2017-04-01"]),
+        "is_canceled": [1],
+        "adr_for_analysis": [0.0],
+    })
+    verify_evaluation_eligibility(holdout)
+    with pytest.raises(ValueError, match="eligibility"):
+        verify_evaluation_eligibility(holdout.assign(reservation_status_date="2017-09-15"))

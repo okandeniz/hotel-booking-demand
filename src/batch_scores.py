@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -76,7 +77,11 @@ def export_batch(path=BATCH_CSV):
         )
         if len(persisted) != HOLDOUT_ROWS:
             raise ValueError("Unexpected persisted batch size.")
-        temporary_csv.rename(path)
+        # Windows rename is atomic and fails if another writer created the output.
+        if os.name == "nt":
+            temporary_csv.rename(path)
+        else:
+            os.link(temporary_csv, path)
     return summarize_batch(batch)
 
 

@@ -7,11 +7,26 @@ The project has four goals:
 1. **Data analysis:** Where, when and in which channels do cancellations happen?
 2. **Business intelligence:** Define the KPIs that hotel managers need every day and build a Power BI dashboard.
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
-4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
+4. **Local model delivery:** Package accepted models for batch scoring and SQL Server, specify optional Power BI score pages, and provide FastAPI and Streamlit demos.
 
-> **Project status:** Phases 0–9 are implemented through local packages, SQL Server batch scoring, and a FastAPI and Streamlit demonstration. Cancellation classification and historical ADR regression are available for retrospective scoring. Weekly demand forecasting and booking profile segmentation remain research-only.
+> **Project status:** The local portfolio is complete through Phase 10. Cancellation classification and historical ADR regression are available through verified local packages, SQL Server batch scoring, FastAPI, and Streamlit. Weekly demand forecasting and booking profile segmentation remain research-only.
 
-**Technical implementation progress:** 10 of 11 phases. The Phase 9 strict regression suite passed 236 tests. The project evaluates historical booking data and has no live deployment approval.
+The project evaluates historical booking data and has no live deployment approval.
+
+## Reproduce the local demo
+
+Use the tested `hotel-booking` Python 3.12 environment. Supply the original Kaggle CSV at `data/hotel_bookings.csv` and the matching Phase 7 research files under `data/processed/ml_research/`. This repository includes the research notebooks and source. The ten frozen research files are local inputs to packaging and must be present for the exact parity check.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m src.data_export
+python -m src.frozen_snapshot
+python -m src.package_models
+python -m src.batch_scores
+python -m streamlit run app/streamlit_app.py
+```
+
+On an existing workspace, reuse validated data, packages and batch files. The export and packaging commands protect existing output paths. Use a separate empty project copy to reproduce already generated files. The [API and Streamlit instructions](#phase-9--local-api-and-streamlit-demo) describe request fields, local ports and model availability.
 
 ---
 
@@ -64,7 +79,7 @@ The research workflow now uses separate booking-level scores and hotel-week fore
 | 7 | Multi-model ML development and integrated decision analytics | Data science | scikit-learn, statsmodels, Optuna, LightGBM, XGBoost, CatBoost | Complete (research; 2 GO, 2 NO-GO) |
 | 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Local packages and SQL batch verified. Power BI prediction page specification supplied |
 | 9 | Model API and demo app | Data science | FastAPI, pytest, Streamlit | Local API and Streamlit demo verified |
-| 10 | Findings and publishing | All | Markdown, GitHub | Planned |
+| 10 | Findings and publication preparation | All | pytest, Markdown, Git | Local portfolio and isolated reproduction verified |
 
 ## Phase 1 — Completed work
 
@@ -316,6 +331,22 @@ Open the [local demo](http://127.0.0.1:8501). Its theme uses white `#FFFFFF`, li
 
 The demo shows raw cancellation risk, the frozen risk flag, estimated historical ADR and simple booking value proxies computed from estimated ADR and booked nights. The forecast and segmentation views report frozen research status only. Browser checks exercised Random Fill, Predict and Reset. Local HTTP checks verified the Swagger route, health and 11 batch/API comparisons with exact probability, risk flag and ADR parity.
 
+## Phase 10 — Final verification
+
+| Check | Observed result |
+|---|---|
+| Isolated strict regression | 237 passed in 17.44 s. Dependency check clean |
+| Rebuilt prepared dataset | 119,390 rows, 55 columns and exact reference SHA-256 |
+| Protected fingerprints | All 12 files matched, including the ten frozen research files |
+| Isolated model builds | 9,315 exact matches per model against frozen scores and after serializer reload |
+| Batch reproduction | 9,315 unique records. Both value scenarios had full coverage. A repeat export refused to overwrite the batch |
+| SQL Server readback | 9,315 matched rows, zero maximum row-level numeric difference, 1.30e-8 maximum aggregate difference |
+| Streamlit layout | Random Fill, Predict and Reset verified at the desktop viewport and at 390 px |
+| Saved notebooks | Seven inspected with zero saved error outputs and no marked temporary sharing cells |
+| Isolated Notebook 07 | All 22 nonempty code cells ran in a fresh kernel with frozen research outputs |
+
+The isolated check used a fresh tracked-source copy, the supplied raw CSV, the existing frozen research outputs and the tested Conda environment. Notebooks 01–06 received a saved-output review. Their clean-kernel runs were outside this verification, including the expensive Phase 7 searches. The Power BI score page recipe and DAX measures are included. Native acceptance of new PBIX prediction pages remains pending. Keep the raw and processed data, model packages and metadata, workbooks, and the data-bearing PBIX in the local workspace.
+
 ---
 
 ## Folder structure
@@ -346,7 +377,7 @@ hotel booking demand/
 │   ├── hotel_theme.json            # reusable report theme
 │   └── screenshots/                # eight report previews
 ├── docs/                           # local data dictionary, KPI dictionary, model card
-├── models/                         # future accepted model packaging
+├── models/                         # ignored local joblib packages and metadata
 ├── src/                            # reusable Python code
 │   ├── data_cleaning.py
 │   ├── feature_engineering.py
@@ -359,7 +390,7 @@ hotel booking demand/
 │   ├── ml_splits.py
 │   ├── ml_forecasting.py
 │   └── ml_segmentation.py
-├── app/                            # FastAPI service and Streamlit app
+├── app/                            # FastAPI service, Streamlit app and shared validation
 ├── tests/                          # pytest tests
 ├── reports/
 │   └── figures/                    # saved charts and screenshots
