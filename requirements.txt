@@ -1,10 +1,10 @@
 # Analysis and modeling
-pandas>=2.0
-numpy
+pandas==3.1.2
+numpy==2.5.5
 matplotlib
 seaborn
-scipy
-scikit-learn
+scipy==1.18.1
+scikit-learn==1.9.1
 ipykernel
 statsmodels
 
@@ -20,11 +20,6 @@ xgboost==3.5.0
 catboost==1.2.10
 optuna==5.1.0
 
-# Model deployment (future phases)
-# joblib
-# fastapi
-# uvicorn
-# pydantic
-# streamlit
-# requests
-# sqlalchemy
+# Local model packaging and scoring
+joblib==1.6.0
+threadpoolctl

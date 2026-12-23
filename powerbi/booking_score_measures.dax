@@ -1,0 +1,20 @@
+// Import dbo.vw_booking_model_scores as Booking Scores.
+// Filter each prediction page to a single version and snapshot.
+Scored bookings = COUNTROWS('Booking Scores')
+
+Flagged bookings = SUM('Booking Scores'[risk_flag])
+
+Mean cancellation probability = AVERAGE('Booking Scores'[p_cancel])
+
+Mean estimated ADR = AVERAGE('Booking Scores'[predicted_adr])
+
+Recorded ADR proxy coverage =
+DIVIDE(COUNT('Booking Scores'[recorded_booked_value]), [Scored bookings])
+
+Estimated booked value proxy = SUM('Booking Scores'[estimated_booked_value])
+
+Estimated cancellation exposure = SUM('Booking Scores'[estimated_cancellation_exposure])
+
+Estimated expected booking value = SUM('Booking Scores'[estimated_expected_value])
+
+Recorded cancellation exposure = SUM('Booking Scores'[recorded_cancellation_exposure])

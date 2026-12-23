@@ -30,3 +30,6 @@ htmlcov/
 
 # Power BI files containing imported data
 *.pbix
+
+# Local fitted and staged model releases
+/models/*

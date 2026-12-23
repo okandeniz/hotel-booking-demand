@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
 4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status:** Phases 0–7 are implemented at the demonstrated analytical and technical level. Four machine learning studies are complete. Cancellation classification and historical ADR regression passed their research gates; weekly demand forecasting and booking profile segmentation did not pass all final gates. Model packaging and deployment are not yet implemented.
+> **Project status:** Phases 0–8 are implemented through local model packaging, batch scoring and SQL Server reconciliation. Cancellation classification and historical ADR regression are available for retrospective scoring. Weekly demand forecasting and booking profile segmentation remain research-only.
 
-**Technical implementation progress:** 8 of 11 phases (72.73%). The Phase 7 strict regression suite passed all 224 tests. Research acceptance is not live deployment approval; the two accepted research models are candidates for technical packaging review. This percentage counts implemented phases, not work effort.
+**Technical implementation progress:** 9 of 11 phases. The Phase 8 strict regression suite passed 226 tests. The project evaluates historical booking data and has no live deployment approval.
 
 ---
 
@@ -62,7 +62,7 @@ The research workflow now uses separate booking-level scores and hotel-week fore
 | 5 | Power BI dashboard | Business intelligence | Power BI | Complete (implementation) |
 | 6 | Hypothesis testing | Data science | SciPy, statsmodels | Complete (analytical implementation) |
 | 7 | Multi-model ML development and integrated decision analytics | Data science | scikit-learn, statsmodels, Optuna, LightGBM, XGBoost, CatBoost | Complete (research; 2 GO, 2 NO-GO) |
-| 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Planned |
+| 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Local packages and SQL batch verified. Power BI prediction page specification supplied |
 | 9 | Model API and demo app | Data science | FastAPI, pytest, Streamlit, optional Docker | Planned |
 | 10 | Findings and publishing | All | Markdown, GitHub | Planned |
 
@@ -255,9 +255,38 @@ A product of two separately estimated quantities does not generally estimate joi
 - Research artifacts are local and ignored. The original notebooks' exclusive-create artifact cells intentionally protect existing files. For a fresh research reproduction, use an isolated copy of the project, the matching dataset, an empty research output location and the same environment. Do not delete or overwrite frozen files in the original project. Notebook 07 reads the four completed research artifacts and cannot reconstruct them from a fresh clone without the earlier research outputs.
 - No production binaries, live endpoints, price recommendations or operational forecasts are claimed.
 
-### Next steps — Phase 8
+## Phase 8 — Local model packages and batch scoring
 
-Implement reproducible packaging and batch scoring for the two accepted research candidates only: cancellation and historical ADR. Preserve feature and training cutoff contracts, exact frozen parameters and prediction parity; register model metadata and local model cards. Keep forecast and segmentation unavailable as accepted deployment tracks, with their respective NO-GO reasons. Prepare separate SQL/BI scoring tables at their correct grain and show retrospective value proxies with coverage and limitations. Do not present a technical packaging pass as live approval.
+| Model package | Mature training rows | Final rows matched by source ID | Maximum frozen score difference | Maximum reload difference |
+|---|---:|---:|---:|---:|
+| OPT_CAT_17 v1.0.0 | 97,842 | 9,315 | 0 | 0 |
+| OPT_HGB_11 v1.0.0 | 97,841 | 9,315 | 0 | 0 |
+
+The packaging command verifies the two data fingerprints and ten original research files. It fits each frozen configuration with the original training cutoff and saves a versioned joblib bundle only after parity checks pass. Frozen probability tolerance is 1e-12, ADR tolerance is 1e-8, and risk flags must agree exactly. The loader checks artifact metadata, the fitted feature order, the binary digest and dependency versions. Load packages built locally by this project. The two rejected research tracks have no scoring package.
+
+Run from the project root in the `hotel-booking` environment with the matching original and prepared CSV and the ten frozen local research files in `data/processed/ml_research/`.
+
+```powershell
+python -m src.frozen_snapshot
+python -m src.package_models
+python -m src.batch_scores
+```
+
+Generated files are local. Packages go to `models/1.0.0/` and the batch goes to `data/processed/booking_scores_1.0.0.csv`. Version and batch output paths are protected from overwrite. Reuse verified outputs or reproduce in a separate workspace. The batch has 9,315 distinct technical source IDs, 5,831 risk flags and full coverage in both ADR proxy scenarios. The raw probability, flag and historical ADR estimate are separate from the recorded-ADR scenario. The score scope is retrospective, booked nights can be zero, and currency remains unconfirmed.
+
+### SQL Server and Power BI score pages
+
+After loading the matching SQL analytical fact table, use the existing local Windows-authenticated SQL Server connection. The default command creates the score schema and inserts the batch inside a transaction, checks it, then rolls the transaction back. The next command keeps a reconciled batch. Run the last command to check an existing version.
+
+```powershell
+python -m scripts.load_booking_scores
+python -m scripts.load_booking_scores --commit
+python -m scripts.load_booking_scores --verify-only
+```
+
+The new table keys rows by snapshot, model version and source ID. The existing historical booking fact remains separate. The local committed batch and independent readback matched all 9,315 scores with zero maximum row-level numeric difference. The largest aggregate absolute difference in readback was 1.54e-8. Phase 8 strict pytest passed 226 tests in 10.23 s.
+
+In a local Power BI working copy, import `dbo.vw_booking_model_scores` as **Booking Scores** and use the [booking score DAX measures](powerbi/booking_score_measures.dax). For both optional pages, filter to one snapshot and one model version. Use the score table's hotel, arrival date and segment fields for filters. For **Cancellation Risk**, show scored and flagged bookings, mean cancellation probability and cancellation exposure by hotel and segment. For **Historical ADR**, show mean estimated ADR, recorded ADR proxy coverage and the estimated/recorded value proxies as separate measures. The unfiltered checks are 9,315 scored rows, 5,831 flag rows and 100% recorded ADR proxy coverage. Estimated booked value, exposure and expected value round to 3,482,453.89, 1,095,681.38 and 2,386,772.51. Add a research status callout for the forecast and segment NO-GO decisions. This page specification and DAX are supplied for manual Power BI integration. Native PBIX prediction page editing and acceptance are pending.
 
 ---
 
