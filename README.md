@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
 4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status:** Phases 0–8 are implemented through local model packaging, batch scoring and SQL Server reconciliation. Cancellation classification and historical ADR regression are available for retrospective scoring. Weekly demand forecasting and booking profile segmentation remain research-only.
+> **Project status:** Phases 0–9 are implemented through local packages, SQL Server batch scoring, and a FastAPI and Streamlit demonstration. Cancellation classification and historical ADR regression are available for retrospective scoring. Weekly demand forecasting and booking profile segmentation remain research-only.
 
-**Technical implementation progress:** 9 of 11 phases. The Phase 8 strict regression suite passed 226 tests. The project evaluates historical booking data and has no live deployment approval.
+**Technical implementation progress:** 10 of 11 phases. The Phase 9 strict regression suite passed 236 tests. The project evaluates historical booking data and has no live deployment approval.
 
 ---
 
@@ -63,7 +63,7 @@ The research workflow now uses separate booking-level scores and hotel-week fore
 | 6 | Hypothesis testing | Data science | SciPy, statsmodels | Complete (analytical implementation) |
 | 7 | Multi-model ML development and integrated decision analytics | Data science | scikit-learn, statsmodels, Optuna, LightGBM, XGBoost, CatBoost | Complete (research; 2 GO, 2 NO-GO) |
 | 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Local packages and SQL batch verified. Power BI prediction page specification supplied |
-| 9 | Model API and demo app | Data science | FastAPI, pytest, Streamlit, optional Docker | Planned |
+| 9 | Model API and demo app | Data science | FastAPI, pytest, Streamlit | Local API and Streamlit demo verified |
 | 10 | Findings and publishing | All | Markdown, GitHub | Planned |
 
 ## Phase 1 — Completed work
@@ -287,6 +287,34 @@ python -m scripts.load_booking_scores --verify-only
 The new table keys rows by snapshot, model version and source ID. The existing historical booking fact remains separate. The local committed batch and independent readback matched all 9,315 scores with zero maximum row-level numeric difference. The largest aggregate absolute difference in readback was 1.54e-8. Phase 8 strict pytest passed 226 tests in 10.23 s.
 
 In a local Power BI working copy, import `dbo.vw_booking_model_scores` as **Booking Scores** and use the [booking score DAX measures](powerbi/booking_score_measures.dax). For both optional pages, filter to one snapshot and one model version. Use the score table's hotel, arrival date and segment fields for filters. For **Cancellation Risk**, show scored and flagged bookings, mean cancellation probability and cancellation exposure by hotel and segment. For **Historical ADR**, show mean estimated ADR, recorded ADR proxy coverage and the estimated/recorded value proxies as separate measures. The unfiltered checks are 9,315 scored rows, 5,831 flag rows and 100% recorded ADR proxy coverage. Estimated booked value, exposure and expected value round to 3,482,453.89, 1,095,681.38 and 2,386,772.51. Add a research status callout for the forecast and segment NO-GO decisions. This page specification and DAX are supplied for manual Power BI integration. Native PBIX prediction page editing and acceptance are pending.
+
+## Phase 9 — Local API and Streamlit demo
+
+With the model packages from Phase 8 available, start either interface from the repository root. Both use the same scoring code. The Streamlit demo can run independently of the API.
+
+```powershell
+python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) or use the [OpenAPI schema](http://127.0.0.1:8000/openapi.json).
+
+| Endpoint | Result |
+|---|---|
+| `GET /health` | Process health and per-model readiness |
+| `POST /predict/cancellation` (`/predict` alias) | Raw cancellation probability, flag at 0.23, model and scope metadata |
+| `POST /predict/adr` | Nonnegative historical ADR estimate, model and scope metadata |
+| `POST /predict/forecast` | HTTP 503 with the frozen forecast NO-GO reason |
+| `POST /predict/segmentation` | HTTP 503 with the frozen segmentation NO-GO reason |
+
+For both accepted endpoints, send the six nonnegative integer booking counts, five category strings, and an ISO `arrival_date`. The numeric fields are `lead_time`, `stays_in_weekend_nights`, `stays_in_week_nights`, `adults`, `children`, and `babies`. The categories are `hotel`, `meal`, `reserved_room_type`, `market_segment`, and `distribution_channel`. `children` may be null or omitted for the fitted numeric imputer. The service derives month and weekday from the date. The fitted encoders handle unseen categories. Invalid requests receive 422 and unavailable packages receive 503.
+
+```powershell
+python -m streamlit run app/streamlit_app.py
+```
+
+Open the [local demo](http://127.0.0.1:8501). Its theme uses white `#FFFFFF`, light gray `#F2F0F3`, red `#CD342E` and black `#000000`. **Random Fill** independently draws a uniformly selected feature row from the matching 9,315-record final cohort, so consecutive draws can repeat. Fields remain editable, **Predict** scores the current values, and **Reset** clears fields and scores. Edits clear the display of previous scores. Random Fill is unavailable if the matching prepared CSV is missing or fails verification. Entering a booking manually requires the local model packages for scoring.
+
+The demo shows raw cancellation risk, the frozen risk flag, estimated historical ADR and simple booking value proxies computed from estimated ADR and booked nights. The forecast and segmentation views report frozen research status only. Browser checks exercised Random Fill, Predict and Reset. Local HTTP checks verified the Swagger route, health and 11 batch/API comparisons with exact probability, risk flag and ADR parity.
 
 ---
 
