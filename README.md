@@ -9,9 +9,9 @@ The project has four goals:
 3. **Data science:** Study cancellation risk, historical ADR prediction, weekly booking demand and booking profile segmentation with leakage-aware evaluation and multiple preprocessing pipelines.
 4. **Model deployment:** Package accepted models for batch predictions, SQL Server, Power BI, FastAPI and Streamlit.
 
-> **Project status:** Phases 0–6 are implemented at the demonstrated analytical level, including SQL Server, Excel, an eight-page Power BI report and statistical hypothesis testing. Four machine learning studies and deployment are planned, not completed.
+> **Project status:** Phases 0–7 are implemented at the demonstrated analytical and technical level. Four machine learning studies are complete. Cancellation classification and historical ADR regression passed their research gates; weekly demand forecasting and booking profile segmentation did not pass all final gates. Model packaging and deployment are not yet implemented.
 
-**Technical implementation progress:** 7 of 11 phases (63.64%). The Phase 6 statistical analyses and existing strict regression suite are complete. Four ML studies are planned and none has been trained. This percentage counts implemented phases, not work effort.
+**Technical implementation progress:** 8 of 11 phases (72.73%). The Phase 7 strict regression suite passed all 224 tests. Research acceptance is not live deployment approval; the two accepted research models are candidates for technical packaging review. This percentage counts implemented phases, not work effort.
 
 ---
 
@@ -33,7 +33,7 @@ Raw CSV -> Python cleaning -> SQL Server -> Power BI / Excel
                       FastAPI / Streamlit demo
 ```
 
-The planned workflow uses separate booking-level scores and hotel-week forecasts. Models will be served only if their evaluation supports the intended use. The expected booking value is a simplified proxy, not actual revenue.
+The research workflow now uses separate booking-level scores and hotel-week forecasts. Only research-accepted models are candidates for packaging; no model is approved for live use. The expected booking value is a simplified proxy, not actual revenue.
 
 ---
 
@@ -61,7 +61,7 @@ The planned workflow uses separate booking-level scores and hotel-week forecasts
 | 4 | KPI design and Power BI data model | Business intelligence | Power BI (Power Query, DAX) | Complete (implementation) |
 | 5 | Power BI dashboard | Business intelligence | Power BI | Complete (implementation) |
 | 6 | Hypothesis testing | Data science | SciPy, statsmodels | Complete (analytical implementation) |
-| 7 | Multi-model ML development | Data science | scikit-learn, statsmodels, Optuna | Planned |
+| 7 | Multi-model ML development and integrated decision analytics | Data science | scikit-learn, statsmodels, Optuna, LightGBM, XGBoost, CatBoost | Complete (research; 2 GO, 2 NO-GO) |
 | 8 | Model packaging and batch predictions | Data science | joblib, SQL Server, Power BI, pytest | Planned |
 | 9 | Model API and demo app | Data science | FastAPI, pytest, Streamlit, optional Docker | Planned |
 | 10 | Findings and publishing | All | Markdown, GitHub | Planned |
@@ -152,22 +152,112 @@ The screenshots show the local Power BI report, not a live hosted report. The da
 
 The hypotheses are exploratory and rely on statistical assumptions that cannot all be verified, especially observation independence. Statistical association is not causation or model feature importance.
 
-### Planned ML studies — Phase 7
+## Phase 7 — Multi-model ML research and integrated decision analytics
 
-| Study | Method | Notebook | Status |
+Four studies were implemented with task-specific feature contracts, chronological evaluation, train-only learned preprocessing, controlled experiment budgets and frozen model selection. The final evaluation did not drive model reselection.
+
+| Study | Notebook | Frozen research model | Decision |
 |---|---|---|---|
-| Cancellation risk | Classification | `03_cancellation_model.ipynb` | Planned |
-| Historical ADR | Regression | `04_adr_regression.ipynb` | Planned |
-| Weekly arrival-cohort booking demand | Time series | `05_demand_forecasting.ipynb` | Planned |
-| Booking profile segmentation | Clustering | `06_booking_segmentation.ipynb` | Planned |
+| Cancellation risk | [03 — Classification](notebooks/03_cancellation_model.ipynb) | OPT_CAT_17 (CatBoost) | GO — packaging review |
+| Historical ADR | [04 — Regression](notebooks/04_adr_regression.ipynb) | OPT_HGB_11 (Histogram Gradient Boosting) | GO — packaging review |
+| Weekly arrival-cohort booking demand | [05 — Forecasting](notebooks/05_demand_forecasting.ipynb) | ARIMA_100 | NO-GO |
+| Booking profile segmentation | [06 — Clustering](notebooks/06_booking_segmentation.ipynb) | KMEANS_P01_NO_CHANNEL_K4 | NO-GO |
+| Integrated decision analytics | [07 — Integration](notebooks/07_integrated_decision_analytics.ipynb) | Frozen research outputs | Retrospective only |
 
-We will compare suitable preprocessing pipelines (unscaled, standard, robust, min-max, power and mixed transformations, with optional feature selection/PCA). Learned preprocessing and tuning use development folds only. Regression target transformations will be evaluated on the original ADR scale. Forecasts use chronological walk-forward validation and information available at each forecast origin. Clustering uses stability and interpretability checks rather than classification accuracy. We will compare models to simple baselines, report negative results and keep the final supervised test sets separate from selection.
+### Research design
 
-ADR timing and historical booking visibility require a readiness review. Forecasts describe recorded bookings by arrival period, not total market demand or occupancy. There is no unique customer ID, so segments describe booking profiles. The planned expected booked-room value proxy uses a calibrated cancellation probability, eligible ADR and booked nights; it is not actual revenue or a promise of savings.
+- Preserved the frozen 119,390 × 55 analytical dataset and all original records. The derived booking-date cutoff for booking-level studies is 2017-04-01: 110,075 development profiles and 9,315 reserved final booking records.
+- Supervised learning uses three primary chronological development folds, with a fourth sensitivity fold. Training labels must be observable before the training cutoff. Maturity-based selection disproportionately excludes longer-lead records.
+- Compared task-appropriate preprocessing configurations: median imputation, standard/robust/min-max scaling, selective log1p, Yeo–Johnson, mixed transforms, PCA and standard/rare-grouped one-hot encoding. Incompatible Box–Cox configurations were skipped rather than shifting data arbitrarily.
+- Used controlled Optuna searches for classification and regression. Compared original-scale regression metrics after inverse target transformation. Forecasting used expanding-origin backtesting; clustering used common-reference distances, perturbation stability, temporal and duplicate-pattern sensitivity.
+- Preserved all existing tests and used focused new tests for leakage-sensitive splits, feature contracts, train-only transforms, forecasting windows and cluster-label alignment.
 
-### Next steps — Phase 7
+### Final research acceptance
 
-Define the research protocol, business decisions, task-specific prediction times, feature eligibility, label availability, chronological development folds, protected test sets and baseline/acceptance criteria before training. Compare preprocessing pipelines and eligible models only on development data. Review duplicate patterns, seasonal/temporal dependence, and ADR timing identified in Phase 6. No ML outputs are available yet.
+The following metrics use protected final evaluation cohorts, with baselines chosen in development. Acceptance thresholds were established before final evaluation.
+
+| Study | Frozen model vs baseline (final) | Additional gate results | Final decision |
+|---|---|---|---|
+| Cancellation | AP 0.415749 vs dummy prior 0.281589 (+47.64%) | Brier 0.185317 vs 0.217099; log loss 0.549275 vs 0.626624 | GO (3/3 gates) |
+| ADR | MAE 32.7492 vs hotel-season median 52.4616 (37.58% reduction) | RMSE 41.5061 vs 67.4951; R² 0.5380 | GO (2/2 gates) |
+| Forecast | Mean WAPE 12.6720% vs Naive 12.2003% (−3.87% relative improvement) | Complete 144-forecast grid; each hotel within maximum 10% deterioration; ≥5% overall lift failed | NO-GO (2/3 gates) |
+| Segmentation | Common-reference silhouette 0.2596; assignment agreement ARI 0.9989 | 100% assignment coverage; minimum cluster share 0% vs required 3% | NO-GO (3/4 gates) |
+
+#### Cancellation classification
+
+- Compared 20 initial configurations and 40 completed Optuna trials. The selected CatBoost pipeline uses P00 median imputation and dense rare-grouped one-hot encoding (minimum frequency 0.005), with 13 approved booking feature inputs.
+- Primary development mean AP 0.641865, ROC-AUC 0.723168, Brier 0.216407 and log loss 0.618930. Duplicate-pattern sensitivity materially reduced AP; keep the full original cohort.
+- Sigmoid calibration worsened development probability losses, so raw probabilities were retained. A threshold of 0.23 was selected using hypothetical development-only error costs (FP=1, FN=5).
+- Final training: 97,842 mature eligible records; final evaluation: 9,315 records (2,623 canceled). ROC-AUC 0.683230, precision 0.376093, recall 0.836066, F1 0.518808, and 5,831 flagged records (62.60%). The hypothetical cost is 5,788 versus 6,692 for flagging all bookings; this is not a measured intervention benefit.
+- No original booking-time snapshots or perfect calibration have been established. The protected late cohort has no 181+ day lead-time records.
+
+#### Historical ADR regression
+
+- Compared 33 initial configurations and 40 completed Optuna trials. The selected HistGradientBoostingRegressor uses P00 median imputation, dense standard one-hot encoding, raw target and nonnegative clipped predictions; the 13 approved feature inputs exclude recorded prices and price-derived features.
+- Primary development mean MAE 21.0051 versus 34.3784 for the strongest development baseline. Final training: 97,841 mature valid records; final evaluation: 9,315.
+- Final mean recorded ADR 148.4903 vs estimated 123.4689; systematic prediction-minus-actual bias −25.0213. All five final booking months show negative bias; Complementary has especially limited performance.
+- This is retrospective historical daily-rate estimation, not live price optimization, price elasticity estimation or a verified quote-time forecast.
+
+#### Weekly arrival-cohort demand forecasting
+
+- Target: the count of all recorded bookings by hotel and Monday-start planned arrival week, including canceled bookings. Partial boundary weeks were omitted; this is not occupancy, actual arrivals or unconstrained demand.
+- Used 36 development and 18 final expanding weekly origins per hotel, horizons 1–4 (horizon 1 is the origin week). Compared eight candidate configurations against naive, moving-average and seasonal naive references. The selected per-hotel ARIMA(1,0,0) with constant had development mean WAPE 14.7710% versus Naive 16.7282%.
+- On the final 144-forecast grid, ARIMA failed the relative WAPE improvement gate. Nominal 80% model-based prediction intervals covered 87.5% of final observations; overlapping horizons and limited support constrain interpretation.
+- No accepted forecasting model or certified live fallback. Historical booking visibility is unverified; all forecast results are retrospective. Do not sum overlapping target weeks or join forecast records by booking ID.
+
+#### Booking profile segmentation
+
+- Compared 29 configurations spanning K-Means, Gaussian mixtures and sampled Ward hierarchical clustering; the chosen K-Means pipeline standardizes three numeric booking attributes, uses standard one-hot encoding for three categorical variables, and excludes distribution channel.
+- Development common-reference silhouette 0.2141 and seed/resample median ARI 0.9964; distinct-pattern sensitivity ARI 0.7214. The frozen full-development model uses four stable profile labels.
+- Final profile counts: Short-Stay 7,024; Long-Lead 0; Extended-Stay 763; Larger-Party 1,528. The bounded arrival window and late booking-date cutoff limit long-lead support (holdout maximum lead time 151 days, development 737).
+- The missing Long-Lead cluster fails the predeclared minimum-share gate; no post-test cluster collapse or fallback was promoted. Profiles refer to booking rows, not unique customers, RFM or customer lifetime value. Outcome profiling is descriptive only.
+
+### Integrated decision analytics
+
+All three booking-level artifacts matched the frozen 9,315-record final cohort by technical source ID with 100% coverage, zero missing or duplicate keys, and matching cancellation and ADR targets. Forecast reconciliation matched all 144 composite-key forecasts against separate weekly recorded counts. The frozen dataset and configurations were read without retraining or rewriting research artifacts.
+
+For eligible bookings with booked nights N, ADR A and raw estimated cancellation probability p:
+
+- Booked value proxy = A × N
+- Cancellation value exposure = p × A × N
+- Expected booking value proxy = (1 − p) × A × N
+
+| ADR scenario (same 9,315 records) | Booked value proxy | Cancellation exposure | Expected booking value |
+|---|---:|---:|---:|
+| Recorded ADR | 4,288,392.21 | 1,358,223.61 | 2,930,168.60 |
+| Predicted ADR | 3,482,453.89 | 1,095,681.38 | 2,386,772.51 |
+
+The observed cancellation rate is 28.16%, against mean predicted probability 28.46%. Expected cancellations total 2,650.76 vs 2,623 observed. Aggregate proximity is not proof of individual calibration. Predicted ADR produces a booked value proxy about 18.79% below the recorded ADR scenario. Both scenarios have full eligibility; zero ADR and zero nights are retained.
+
+- At the frozen threshold, 62.60% of booking records are flagged, accounting for 87.58% of estimated recorded-ADR cancellation exposure and 90.04% of observed canceled value proxy.
+- City Hotel accounts for 60.06% of estimated recorded-ADR exposure; Resort Hotel has greater exposure per booking (168.05 vs 134.01).
+- Online TA accounts for 77.04% of estimated recorded-ADR exposure in the final cohort. Groups has a higher observed cancellation rate (40.51%), but only 1.52% of total estimated exposure.
+- In explicitly retrospective profile analysis, Extended-Stay accounts for 8.19% of final booking profiles and 23.86% of estimated recorded-ADR exposure. The absent Long-Lead profile has undefined rates and values. The rejected segmentation model is not an accepted operational capability.
+
+#### Equal-capacity prioritization example
+
+A hypothetical 20% review capacity fixes the selection at 1,863 booking records. Both strategies rank frozen outputs without changing the classifier threshold or tuning on final outcomes.
+
+| Ranking strategy | Selected records | Observed cancellations captured | Observed canceled value proxy | Value capture |
+|---|---:|---:|---:|---:|
+| Raw cancellation probability | 1,863 | 795 (30.31%) | 500,396.39 | 33.57% |
+| Predicted ADR-based cancellation exposure | 1,863 | 807 (30.77%) | 898,512.60 | 60.27% |
+
+The exposure-based ranking covers 398,116.21 more observed canceled value proxy (approximately 79.56% higher) at equal capacity. This is a retrospective concentration comparison, not a demonstrated reduction in cancellations, recovered revenue or an optimized live intervention policy.
+
+A product of two separately estimated quantities does not generally estimate joint conditional revenue. Raw probabilities are not certified calibrated; ADR estimates are not conditional estimates of stayed-booking revenue, and availability at original booking time is unverified. Currency, realized revenue, fees, capacity and causal intervention benefits are not established.
+
+### Phase 7 validation and reproducibility
+
+- Final strict suite: `python -m pytest -q -W error` — **224 passed in 8.36 seconds**; `python -m pip check` reported no broken requirements. All 181 Phase 2 tests remain, plus 34 shared ML, five forecasting and four cluster alignment tests.
+- Raw and processed CSV SHA-256 values matched the original reference. All ten local research artifact fingerprints matched the Phase 7.6 manifest at the final technical check.
+- Saved notebooks 03–07 passed a static review for error outputs and identifiable temporary sharing cells before the final guided practice. A clean-kernel run/save of Notebook 07 was confirmed before that practice; earlier research notebooks were not rerun solely for reporting. Expensive research and complete clean-kernel reproducibility of Notebooks 03–06 remain separately unverified.
+- Research artifacts are local and ignored. The original notebooks' exclusive-create artifact cells intentionally protect existing files. For a fresh research reproduction, use an isolated copy of the project, the matching dataset, an empty research output location and the same environment. Do not delete or overwrite frozen files in the original project. Notebook 07 reads the four completed research artifacts and cannot reconstruct them from a fresh clone without the earlier research outputs.
+- No production binaries, live endpoints, price recommendations or operational forecasts are claimed.
+
+### Next steps — Phase 8
+
+Implement reproducible packaging and batch scoring for the two accepted research candidates only: cancellation and historical ADR. Preserve feature and training cutoff contracts, exact frozen parameters and prediction parity; register model metadata and local model cards. Keep forecast and segmentation unavailable as accepted deployment tracks, with their respective NO-GO reasons. Prepare separate SQL/BI scoring tables at their correct grain and show retrospective value proxies with coverage and limitations. Do not present a technical packaging pass as live approval.
 
 ---
 
@@ -180,10 +270,16 @@ hotel booking demand/
 ├── data/
 │   ├── hotel_bookings.csv          # raw data from Kaggle — we never change it
 │   └── processed/
-│       └── hotel_bookings_clean.csv # generated locally; not tracked
+│       ├── hotel_bookings_clean.csv # generated locally; not tracked
+│       └── ml_research/             # local frozen configurations/scores/evaluations
 ├── notebooks/
 │   ├── 01_data_understanding_and_cleaning.ipynb
-│   └── 02_hypothesis_testing.ipynb
+│   ├── 02_hypothesis_testing.ipynb
+│   ├── 03_cancellation_model.ipynb
+│   ├── 04_adr_regression.ipynb
+│   ├── 05_demand_forecasting.ipynb
+│   ├── 06_booking_segmentation.ipynb
+│   └── 07_integrated_decision_analytics.ipynb
 ├── sql/                            # 16 T-SQL scripts
 ├── scripts/
 │   └── reconcile_sql.py             # CSV-to-SQL parity check
@@ -193,14 +289,19 @@ hotel booking demand/
 │   ├── hotel_theme.json            # reusable report theme
 │   └── screenshots/                # eight report previews
 ├── docs/                           # local data dictionary, KPI dictionary, model card
-├── models/                         # saved model files
+├── models/                         # future accepted model packaging
 ├── src/                            # reusable Python code
 │   ├── data_cleaning.py
 │   ├── feature_engineering.py
 │   ├── pipeline.py
 │   ├── schema.py
 │   ├── cleaning_audit.py
-│   └── data_export.py
+│   ├── data_export.py
+│   ├── ml_features.py
+│   ├── ml_preprocessing.py
+│   ├── ml_splits.py
+│   ├── ml_forecasting.py
+│   └── ml_segmentation.py
 ├── app/                            # FastAPI service and Streamlit app
 ├── tests/                          # pytest tests
 ├── reports/
@@ -463,9 +564,7 @@ At 90% power, the respective total sample sizes are 28,266, 6,982 and 3,062. The
 
 ### Modeling considerations
 
-The majority-class accuracy baseline is 62.96%, with a class imbalance ratio of approximately 1.70:1. No model has been trained yet.
-
-For cancellation prediction, the planned prediction time is booking creation. `reservation_status` directly reveals the target, and `reservation_status_date` contains outcome-related information. Both will be excluded from model inputs. Outcome-dependent value proxies and the checkout discrepancy flag will also be excluded; the technical ID is for tracking, not prediction. Other fields, including ADR, deposit type, room assignment, booking changes and parking requests, require a feature-availability review. ADR regression must also exclude ADR-derived predictors. Forecasting and clustering have separate grain, feature and evaluation contracts. Future model evaluation will use leakage-aware validation and metrics beyond accuracy.
+The full-dataset descriptive majority-class accuracy baseline is 62.96%; it is not the chronological final holdout baseline. The booking-time simulation excludes reservation status, status date as a predictor, technical IDs, outcome-dependent values, price-derived inputs, and uncertain-time fields such as room assignment, deposit, booking changes and requests. The 13 approved supervised inputs are plausible booking attributes, not verified original-time snapshots. Derived booking dates are arrival-selected, label maturity changes the training population, and whole-data descriptive analyses predated the protected ML holdout. Duplicate patterns and temporal dependence limit inference. Forecasting and clustering use separate grains and feature contracts. See Phase 7 above for the actual final baseline comparisons and limitations.
 
 **Business limitations:** Booked room value is not actual revenue or confirmed revenue loss. Occupancy and RevPAR cannot be calculated reliably without room capacity data.
 
